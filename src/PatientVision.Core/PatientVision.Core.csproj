@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Platform-neutral core: domain model, waveform synthesis, alarms, TCP protocol and server.
+       No WinUI dependency so it is unit-testable and is the reference for the Android port. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PatientVision.Core</RootNamespace>
+    <AssemblyName>PatientVision.Core</AssemblyName>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PatientVision.Core.Tests" />
+  </ItemGroup>
+
+  <!-- TCP framing (Network/LineFramer): PipeReader + SequenceReader. Not part of the base net8.0 framework. -->
+  <ItemGroup>
+    <PackageReference Include="System.IO.Pipelines" Version="8.0.0" />
+  </ItemGroup>
+
+  <!-- Canonical UI string catalog shared by every platform (NeoCryBaby convention). The wildcard is
+       deliberate: a language added to shared\i18n\ ships without a csproj edit. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\shared\i18n\*.json" LogicalName="i18n.%(Filename).json" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,16 @@
+<Project>
+  <!-- Single source of truth for branding (mirrors CardioSimulator/Win). Namespaces and folders keep
+       the PatientVision.* names; only AssemblyName / data folder follow the brand. -->
+  <PropertyGroup>
+    <AppBrandDisplayName>PatientVision</AppBrandDisplayName>
+    <AppBrandFileName>PatientVision</AppBrandFileName>
+    <AppBrandManufacturer>VLN Project</AppBrandManufacturer>
+    <AppBrandDataFolder>PatientVision</AppBrandDataFolder>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

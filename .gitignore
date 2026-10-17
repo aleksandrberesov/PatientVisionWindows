@@ -1,0 +1,16 @@
+﻿# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+*.user
+.vs/
+.idea/
+.vscode/
+*.log
+*.stackdump
+TestResults/
+# Local agent / machine settings
+.claude/settings.local.json
+*.local.json
+.env

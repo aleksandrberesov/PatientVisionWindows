@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Server traffic log: the live TCP conversation of the monitor's server with its clients (port of
+     CardioSimulator's ServerTrafficView). Header: server status from the host (listening ports, sessions);
+     toolbar: filter, search, auto-scroll, pause, copy, clear; virtualized list; details pane. Label text is
+     assigned in code (ApplyStrings), so a language switch never rebuilds the controls. -->
+<UserControl
+    x:Class="PatientVision.App.Views.TrafficLogView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:PatientVision.App.Views"
+    RequestedTheme="Dark">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <views:MonitorDialogTheme />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid x:Name="RootGrid" Background="#FF2A3B40" Padding="12" RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <!-- Star row bounds the ListView's height so it virtualizes. -->
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="220" />
+        </Grid.RowDefinitions>
+
+        <!-- Header: server status (listening ports, connected clients) -->
+        <Border Grid.Row="0" Background="#FF526570" CornerRadius="8" Padding="14,10,14,10">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon FontFamily="{StaticResource PvSymbolFont}" Glyph="&#xE968;" FontSize="18" Foreground="#FF19F5F5"
+                          VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusText" Grid.Column="1" FontFamily="{StaticResource PvFontMedium}" FontSize="15"
+                           Foreground="#FFFFFFFF" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2"
+                           TextTrimming="CharacterEllipsis" />
+            </Grid>
+        </Border>
+
+        <!-- Toolbar: filter · search · auto-scroll · pause · copy list · clear. The search cell is the only elastic one. -->
+        <Grid Grid.Row="1" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ComboBox x:Name="FilterBox" Grid.Column="0" MinWidth="150" Style="{StaticResource PvComboBoxStyle}"
+                      HorizontalAlignment="Left" VerticalAlignment="Center" SelectionChanged="OnFilterChanged">
+                <ComboBoxItem x:Name="FilterAllItem" />
+                <ComboBoxItem x:Name="FilterSentItem" />
+                <ComboBoxItem x:Name="FilterReceivedItem" />
+                <ComboBoxItem x:Name="FilterEventsItem" />
+                <ComboBoxItem x:Name="FilterErrorsItem" />
+            </ComboBox>
+            <Grid Grid.Column="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="360" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="SearchBox" Style="{StaticResource PvTextBoxStyle}" HorizontalAlignment="Stretch" MinWidth="140"
+                         MaxWidth="360" VerticalAlignment="Center" TextChanged="OnSearchChanged" />
+            </Grid>
+            <CheckBox x:Name="AutoScrollCheck" Grid.Column="2" MinWidth="0" MinHeight="44" IsChecked="True" Foreground="#FFD7E2EA"
+                      VerticalAlignment="Center" VerticalContentAlignment="Center" Click="OnAutoScrollClick" />
+            <CheckBox x:Name="PauseCheck" Grid.Column="3" MinWidth="0" MinHeight="44" Foreground="#FFD7E2EA"
+                      VerticalAlignment="Center" VerticalContentAlignment="Center" Click="OnPauseClick" />
+            <Button x:Name="CopyAllButton" Grid.Column="4" Style="{StaticResource PvKeyButtonStyle}" VerticalAlignment="Center"
+                    Click="OnCopyAllClick" />
+            <Button x:Name="ClearButton" Grid.Column="5" Style="{StaticResource PvKeyButtonStyle}" VerticalAlignment="Center"
+                    Click="OnClearClick" />
+        </Grid>
+
+        <!-- Message list card: column header + virtualized list (+ empty-state text over it) -->
+        <Border Grid.Row="2" Background="#FF33474E" BorderBrush="#FF526570" BorderThickness="1" CornerRadius="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Padding="12,6,12,6" ColumnSpacing="10" BorderBrush="#FF526570" BorderThickness="0,0,0,1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="96" />
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="80" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="ColTimeText" Grid.Column="0" FontSize="12" FontFamily="{StaticResource PvFontMedium}"
+                               Foreground="#FF8FA3B7" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ColDirectionText" Grid.Column="1" FontSize="12" FontFamily="{StaticResource PvFontMedium}"
+                               Foreground="#FF8FA3B7" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ColTypeText" Grid.Column="2" FontSize="12" FontFamily="{StaticResource PvFontMedium}"
+                               Foreground="#FF8FA3B7" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ColMessageText" Grid.Column="3" FontSize="12" FontFamily="{StaticResource PvFontMedium}"
+                               Foreground="#FF8FA3B7" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ColSizeText" Grid.Column="4" FontSize="12" FontFamily="{StaticResource PvFontMedium}"
+                               HorizontalAlignment="Right" Foreground="#FF8FA3B7" TextTrimming="CharacterEllipsis" />
+                </Grid>
+
+                <ListView x:Name="LogList" Grid.Row="1" SelectionMode="Single" SelectionChanged="OnListSelectionChanged">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                            <Setter Property="MinHeight" Value="30" />
+                            <Setter Property="Padding" Value="12,0,12,0" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="views:TrafficLogRow">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="96" />
+                                    <ColumnDefinition Width="44" />
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="80" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{x:Bind TimeText}" FontFamily="Consolas" FontSize="12"
+                                           VerticalAlignment="Center" Foreground="#FF8FA3B7" />
+                                <TextBlock Grid.Column="1" Text="{x:Bind DirectionGlyph}" FontSize="14" FontWeight="Bold"
+                                           HorizontalAlignment="Left" VerticalAlignment="Center"
+                                           Foreground="{x:Bind AccentBrush}" ToolTipService.ToolTip="{x:Bind DirectionTooltip}" />
+                                <TextBlock Grid.Column="2" Text="{x:Bind TypeText}" FontSize="12" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                           Foreground="{x:Bind AccentBrush}" ToolTipService.ToolTip="{x:Bind TypeText}" />
+                                <TextBlock Grid.Column="3" Text="{x:Bind Summary}" FontSize="12" MaxLines="1"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                           Foreground="#FFD7E2EA" ToolTipService.ToolTip="{x:Bind Summary}" />
+                                <TextBlock Grid.Column="4" Text="{x:Bind SizeText}" FontFamily="Consolas" FontSize="12"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#FF8FA3B7" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <TextBlock x:Name="EmptyText" Grid.Row="1" Margin="24" MaxWidth="480" HorizontalAlignment="Center"
+                           VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False"
+                           Foreground="#FF8FA3B7" />
+            </Grid>
+        </Border>
+
+        <!-- Footer: running totals, then the variable-length feedback (paused count, "Copied"). -->
+        <Grid Grid.Row="3" Margin="4,0,4,0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatsText" Grid.Column="0" FontSize="12" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Foreground="#FF8FA3B7" />
+            <TextBlock x:Name="PendingText" Grid.Column="1" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Foreground="#FFFFD54F" Visibility="Collapsed" />
+            <TextBlock x:Name="CopiedText" Grid.Column="2" FontSize="12" VerticalAlignment="Center" Foreground="#FF19F5F5" />
+        </Grid>
+
+        <!-- Details pane: metadata line · copy message · truncation note · full (pretty-printed) payload -->
+        <Border Grid.Row="4" Background="#FF33474E" BorderBrush="#FF526570" BorderThickness="1" CornerRadius="8" Padding="12,8,12,12">
+            <Grid RowSpacing="6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="DetailsMetaText" Grid.Column="0" FontSize="12" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" IsTextSelectionEnabled="True"
+                               Foreground="#FF8FA3B7" />
+                    <TextBlock x:Name="MessageCopiedText" Grid.Column="1" VerticalAlignment="Center" Foreground="#FF19F5F5" />
+                    <Button x:Name="CopyMessageButton" Grid.Column="2" Style="{StaticResource PvKeyButtonStyle}" IsEnabled="False"
+                            VerticalAlignment="Center" Click="OnCopyMessageClick" />
+                </Grid>
+                <TextBlock x:Name="TruncatedText" Grid.Row="1" FontSize="12" FontStyle="Italic" TextWrapping="Wrap"
+                           Foreground="#FF8FA3B7" Visibility="Collapsed" />
+                <TextBox x:Name="PayloadBox" Grid.Row="2" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                         FontFamily="Consolas" FontSize="12" CornerRadius="6" IsSpellCheckEnabled="False"
+                         VerticalAlignment="Stretch" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
