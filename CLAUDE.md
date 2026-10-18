@@ -16,6 +16,8 @@ environment: other VLN apps (NeoCryBaby, CardioSimulator) drive it over JSON-ove
 - `dotnet build src\PatientVision.App\PatientVision.App.csproj -c Debug -p:Platform=x64`
 - `dotnet test tests\PatientVision.Core.Tests`
 - Exe: `src\PatientVision.App\bin\x64\Debug\net8.0-windows10.0.19041.0\PatientVision.exe`
+- Production: `.\tools\build-production.ps1` (clean Release + tests + self-contained publish, mirrored to
+  `G:\My Drive\PatientVision\WinVersion\Full`; `-OutputPath` overrides). It wraps `tools\build.ps1 -Publish`.
 - Toolchain is the dotnet CLI only (SDK 8.0.4xx, no Visual Studio). `LongPathsEnabled=0` on this
   machine: keep build paths short (never build from deep temp/worktree paths > ~120 chars).
 

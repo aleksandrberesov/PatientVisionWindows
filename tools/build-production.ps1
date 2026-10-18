@@ -1,0 +1,94 @@
+<#
+.SYNOPSIS
+    Production build of PatientVision (Win): clean Release build + unit tests, self-contained publish,
+    then mirror the result to the distribution folder.
+
+.DESCRIPTION
+    Same shape as the build-production.ps1 of CardioSimulator / NeoCryBaby. The build and publish itself is
+    tools\build.ps1 (Release, x64, self-contained, with the WinUI .xbf/.pri publish fix) into
+    artifacts\publish; this script adds the up-front safety checks and the delivery step.
+
+    The delivery is a robocopy mirror: files that did not change are not rewritten (so Google Drive does not
+    re-upload them), stale files from an older build are removed. The output folder is only touched after the
+    build and the tests have passed, so a failed run leaves the previous delivery intact.
+
+    .\tools\build-production.ps1                              # -> G:\My Drive\PatientVision\WinVersion\Full
+    .\tools\build-production.ps1 -OutputPath D:\drop\PV       # somewhere else
+    .\tools\build-production.ps1 -SkipTests
+
+.PARAMETER OutputPath
+    Delivery folder. Created if missing (its drive must be mounted). An existing non-empty folder that does
+    not already hold the app is refused, because the mirror deletes whatever else is in it; pass -Force to
+    override that.
+#>
+param(
+    # Not allowed to be empty: an empty path would resolve relative to the repo root.
+    [ValidateNotNullOrEmpty()]
+    [string]$OutputPath = "G:\My Drive\PatientVision\WinVersion\Full",
+    [switch]$SkipTests,
+    [switch]$Force
+)
+
+$ErrorActionPreference = "Stop"
+
+# This script lives in tools\; the repo root (the Win folder) is its parent.
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+Set-Location $RepoRoot
+
+# The shipped file name is defined once in Directory.Build.props (<AppBrandFileName>).
+$brand = ([regex]::Match((Get-Content -Raw (Join-Path $RepoRoot 'Directory.Build.props')), '<AppBrandFileName>\s*([^<]+?)\s*</AppBrandFileName>')).Groups[1].Value
+if (-not $brand) { throw "Could not read <AppBrandFileName> from Directory.Build.props" }
+
+$staging = Join-Path $RepoRoot "artifacts\publish"
+
+# --- Validate the target before the (multi-minute) build -------------------------------------------------
+# GetUnresolvedProviderPathFromPSPath rather than Resolve-Path: the folder usually does not exist yet.
+$target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath).TrimEnd('\')
+$root = [System.IO.Path]::GetPathRoot($target)
+$fullRoot = $RepoRoot.TrimEnd('\')
+
+if ($target.Length -le $root.TrimEnd('\').Length) { throw "Refusing to deliver into a drive root: '$target'" }
+if (-not (Test-Path -LiteralPath $root)) { throw "Drive '$root' is not available (is Google Drive running?), cannot deliver to '$target'" }
+foreach ($p in @($fullRoot, $staging)) {
+    if ($target -ieq $p -or $target.StartsWith($p + '\', [StringComparison]::OrdinalIgnoreCase) -or $p.StartsWith($target + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Delivery folder '$target' overlaps the repository / build output '$p'."
+    }
+}
+if ((Test-Path -LiteralPath $target) -and -not $Force) {
+    $existing = Get-ChildItem -LiteralPath $target -Force | Where-Object { $_.Name -ne 'desktop.ini' }
+    if ($existing -and -not (Test-Path -LiteralPath (Join-Path $target "$brand.exe"))) {
+        throw "'$target' is not empty and holds no $brand.exe. The mirror would delete its contents; pass -Force if that is intended."
+    }
+}
+
+Write-Host "=== $brand Production Build (Release / x64, self-contained) ===" -ForegroundColor Cyan
+try {
+    $commit = (& git -C $RepoRoot rev-parse --short HEAD 2>$null)
+    $dirty = (& git -C $RepoRoot status --porcelain 2>$null)
+    if ($commit) { Write-Host "Source: commit $commit$(if ($dirty) { ' + uncommitted changes' })" -ForegroundColor Yellow }
+    if ($dirty) { Write-Host "Warning: working tree has uncommitted changes; this build is not reproducible from git." -ForegroundColor Yellow }
+} catch { }
+
+# --- Build, test, publish --------------------------------------------------------------------------------
+# -Clean: production never reuses stale bin\obj or an old publish folder.
+$buildArgs = @{ Configuration = "Release"; Platform = "x64"; Publish = $true; Clean = $true }
+if ($SkipTests) { $buildArgs.SkipTests = $true }
+& (Join-Path $PSScriptRoot "build.ps1") @buildArgs
+
+# --- Check the publish output before it replaces the delivery --------------------------------------------
+if (-not (Test-Path -LiteralPath (Join-Path $staging "$brand.exe"))) { throw "$brand.exe missing from $staging" }
+if (-not (Test-Path -LiteralPath (Join-Path $staging "$brand.pri"))) { throw "$brand.pri missing from $staging (the app would crash at startup)" }
+if (-not (Get-ChildItem -LiteralPath $staging -Recurse -Filter *.xbf | Select-Object -First 1)) { throw "No compiled XAML (*.xbf) in $staging (the app would crash at startup)" }
+
+# --- Deliver ---------------------------------------------------------------------------------------------
+Write-Host "Delivering to $target ..." -ForegroundColor Green
+New-Item -ItemType Directory -Path $target -Force | Out-Null
+# /MIR mirrors (adds, updates, removes stale); desktop.ini is Google Drive's own and is left alone.
+robocopy $staging $target /MIR /XF desktop.ini /R:3 /W:2 /NFL /NDL /NP /NJH
+if ($LASTEXITCODE -ge 8) { throw "robocopy failed with exit code $LASTEXITCODE" }
+$global:LASTEXITCODE = 0
+
+$size = (Get-ChildItem -LiteralPath $target -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
+Write-Host ""
+Write-Host "=== Production build completed successfully! ===" -ForegroundColor Cyan
+Write-Host ("Full: {0}\{1}.exe ({2:N0} MB)" -f $target, $brand, $size) -ForegroundColor Cyan

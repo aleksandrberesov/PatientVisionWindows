@@ -11,7 +11,13 @@
 .\tools\build.ps1 -Configuration Release -Publish   # self-contained publish -> artifacts\publish\PatientVision.exe
 .\tools\build-and-run.ps1                      # Debug build and launch
 .\run.bat                                      # launch the last publish (or the Debug build)
+.\tools\build-production.ps1                   # clean Release build + tests -> G:\My Drive\PatientVision\WinVersion\Full
 ```
+
+`build-production.ps1` is the release path: clean self-contained x64 Release build, unit tests, then a mirror
+of the publish output into the delivery folder (`-OutputPath` to change it, `-SkipTests` to skip the tests).
+The delivery folder is only touched after build and tests pass; a non-empty folder that does not already hold
+`PatientVision.exe` is refused unless `-Force` is given.
 
 ## Command line
 | Option | Meaning |
