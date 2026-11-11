@@ -245,6 +245,21 @@ public sealed class MonitorSettings
     public string LanguageTag { get; set; } = "en";
     /// <summary>Running = live simulation. A controller's `stop` pauses waveforms and alarms.</summary>
     public bool Running { get; set; } = true;
+
+    /// <summary>Active waveform channels in top-to-bottom order ("ecg1", "ecg2", "pleth", "abp", "cvp", "pap", "paw", "flow", "co2").</summary>
+    public List<string> ActiveWaves { get; set; } = new()
+    {
+        "ecg1", "ecg2", "pleth", "abp", "cvp", "pap", "paw", "flow", "co2"
+    };
+
+    /// <summary>Active numeric blocks ("hr", "spo2", "abp", "cvp", "pap", "paw", "flow", "co2", "cco", "nbp", "temp").</summary>
+    public List<string> ActiveNumerics { get; set; } = new()
+    {
+        "hr", "spo2", "abp", "cvp", "pap", "paw", "flow", "co2", "cco", "nbp", "temp"
+    };
+
+    public bool ShowOtherBed { get; set; } = true;
+    public string ActivePresetId { get; set; } = "maternal_std";
 }
 
 /// <summary>Network link status shown in the header (wifi icon) and in settings.</summary>
