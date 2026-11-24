@@ -13,6 +13,7 @@ if (-not $Out) { $Out = Join-Path $RepoRoot "artifacts\snapshot" }
 New-Item -ItemType Directory -Force $Out | Out-Null
 
 if (-not $NoBuild) {
+    . (Join-Path $PSScriptRoot "dotnet-env.ps1")
     dotnet build src\PatientVision.App\PatientVision.App.csproj -c Debug -p:Platform=x64 -nologo -v:minimal
     if ($LASTEXITCODE -ne 0) { throw "build failed" }
 }

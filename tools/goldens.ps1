@@ -10,6 +10,7 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 
 Get-Process -Name PatientVision -ErrorAction SilentlyContinue | Stop-Process -Force
 if (-not $NoBuild) {
+    . (Join-Path $PSScriptRoot "dotnet-env.ps1")
     dotnet build src\PatientVision.App\PatientVision.App.csproj -c Debug -p:Platform=x64 -nologo -v:minimal
     if ($LASTEXITCODE -ne 0) { throw "build failed" }
 }

@@ -12,6 +12,7 @@ param(
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $RepoRoot
+. (Join-Path $PSScriptRoot "dotnet-env.ps1")   # .NET 8 SDK: the one on PATH, else D:\VLN_Project\.tools\dotnet-8
 $brand = ([regex]::Match((Get-Content -Raw (Join-Path $RepoRoot 'Directory.Build.props')), '<AppBrandFileName>\s*([^<]+?)\s*</AppBrandFileName>')).Groups[1].Value
 function Exec { param([scriptblock]$ScriptBlock) & $ScriptBlock; if ($LASTEXITCODE -ne 0) { throw "Command failed with exit code $LASTEXITCODE" } }
 

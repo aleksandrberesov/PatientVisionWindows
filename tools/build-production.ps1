@@ -12,7 +12,7 @@
     re-upload them), stale files from an older build are removed. The output folder is only touched after the
     build and the tests have passed, so a failed run leaves the previous delivery intact.
 
-    .\tools\build-production.ps1                              # -> G:\My Drive\PatientVision\WinVersion\Full
+    .\tools\build-production.ps1                              # -> <My Drive>\PatientVision\WinVersion\Full
     .\tools\build-production.ps1 -OutputPath D:\drop\PV       # somewhere else
     .\tools\build-production.ps1 -SkipTests
 
@@ -20,11 +20,16 @@
     Delivery folder. Created if missing (its drive must be mounted). An existing non-empty folder that does
     not already hold the app is refused, because the mirror deletes whatever else is in it; pass -Force to
     override that.
+    Default: PatientVision\WinVersion\Full in Google Drive's My Drive folder. Google Drive for desktop names
+    that folder in the Windows display language ("My Drive", Russian "Moy disk", ...), so it is looked up on the
+    drive labelled "Google Drive" (G: if none is): the top-level folder that already holds PatientVision\,
+    else "My Drive".
 #>
 param(
-    # Not allowed to be empty: an empty path would resolve relative to the repo root.
+    # Not allowed to be empty: an empty path would resolve relative to the repo root. Leaving it out
+    # selects the Google Drive default (see above).
     [ValidateNotNullOrEmpty()]
-    [string]$OutputPath = "G:\My Drive\PatientVision\WinVersion\Full",
+    [string]$OutputPath,
     [switch]$SkipTests,
     [switch]$Force
 )
@@ -34,6 +39,22 @@ $ErrorActionPreference = "Stop"
 # This script lives in tools\; the repo root (the Win folder) is its parent.
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $RepoRoot
+
+function Find-PvDriveDelivery {
+    $sub = "PatientVision\WinVersion\Full"
+    $drives = @(Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Description -eq 'Google Drive' } | ForEach-Object { $_.Root })
+    if (-not $drives) { $drives = @('G:\') }
+    foreach ($d in $drives) {
+        if (-not (Test-Path -LiteralPath $d)) { continue }
+        # Skip Google Drive's hidden service folders (.shortcut-targets-by-id, $RECYCLE.BIN, ...).
+        $top = @(Get-ChildItem -LiteralPath $d -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '^[.$]' })
+        $hit = $top | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'PatientVision') } | Select-Object -First 1
+        if (-not $hit) { $hit = $top | Where-Object { $_.Name -eq 'My Drive' } | Select-Object -First 1 }
+        if ($hit) { return (Join-Path $hit.FullName $sub) }
+    }
+    throw "Could not find Google Drive's My Drive folder (looked on $($drives -join ', '); is Google Drive running?). Pass -OutputPath."
+}
+if (-not $PSBoundParameters.ContainsKey('OutputPath')) { $OutputPath = Find-PvDriveDelivery }
 
 # The shipped file name is defined once in Directory.Build.props (<AppBrandFileName>).
 $brand = ([regex]::Match((Get-Content -Raw (Join-Path $RepoRoot 'Directory.Build.props')), '<AppBrandFileName>\s*([^<]+?)\s*</AppBrandFileName>')).Groups[1].Value

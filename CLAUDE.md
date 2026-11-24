@@ -17,9 +17,13 @@ environment: other VLN apps (NeoCryBaby, CardioSimulator) drive it over JSON-ove
 - `dotnet test tests\PatientVision.Core.Tests`
 - Exe: `src\PatientVision.App\bin\x64\Debug\net8.0-windows10.0.19041.0\PatientVision.exe`
 - Production: `.\tools\build-production.ps1` (clean Release + tests + self-contained publish, mirrored to
-  `G:\My Drive\PatientVision\WinVersion\Full`; `-OutputPath` overrides). It wraps `tools\build.ps1 -Publish`.
+  `G:\Мой диск\PatientVision\WinVersion\Full`: the localized My Drive folder is auto-detected; `-OutputPath`
+  overrides). It wraps `tools\build.ps1 -Publish`.
 - Toolchain is the dotnet CLI only (SDK 8.0.4xx, no Visual Studio). `LongPathsEnabled=0` on this
   machine: keep build paths short (never build from deep temp/worktree paths > ~120 chars).
+- The machine-wide dotnet (`C:\Program Files\dotnet`) has runtimes only, no SDK: the SDK is the private
+  `D:\VLN_Project\.tools\dotnet-8`. The `tools\` build scripts pick it up via `tools\dotnet-env.ps1`; before
+  the plain `dotnet` commands above, run `. .\tools\dotnet-env.ps1` in the same PowerShell call.
 
 ## Verify visuals against the concept
 - `.\tools\snapshot.ps1` renders the monitor headless (`PatientVision.exe --snapshot out.png`) and runs
