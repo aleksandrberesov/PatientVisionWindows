@@ -6,7 +6,8 @@
 .DESCRIPTION
     Same shape as the build-production.ps1 of CardioSimulator / NeoCryBaby. The build and publish itself is
     tools\build.ps1 (Release, x64, self-contained, with the WinUI .xbf/.pri publish fix) into
-    artifacts\publish; this script adds the up-front safety checks and the delivery step.
+    artifacts\publish; this script adds the up-front safety checks, the developer docs (docs\ next to the exe,
+    list in $deliveryDocs) and the delivery step.
 
     The delivery is a robocopy mirror: files that did not change are not rewritten (so Google Drive does not
     re-upload them), stale files from an older build are removed. The output folder is only touched after the
@@ -100,6 +101,17 @@ if ($SkipTests) { $buildArgs.SkipTests = $true }
 if (-not (Test-Path -LiteralPath (Join-Path $staging "$brand.exe"))) { throw "$brand.exe missing from $staging" }
 if (-not (Test-Path -LiteralPath (Join-Path $staging "$brand.pri"))) { throw "$brand.pri missing from $staging (the app would crash at startup)" }
 if (-not (Get-ChildItem -LiteralPath $staging -Recurse -Filter *.xbf | Select-Object -First 1)) { throw "No compiled XAML (*.xbf) in $staging (the app would crash at startup)" }
+
+# --- Developer docs delivered next to the app (<delivery>\docs) ------------------------------------------
+# Copied into the staging folder, because the mirror below deletes anything in the delivery that is not there.
+$deliveryDocs = @('docs\protocol\network-overview-ru.pdf')   # relative to the PatientVision root (parent of Win)
+$docsOut = Join-Path $staging 'docs'
+New-Item -ItemType Directory -Path $docsOut -Force | Out-Null
+foreach ($doc in $deliveryDocs) {
+    $src = Join-Path (Split-Path -Parent $RepoRoot) $doc
+    if (-not (Test-Path -LiteralPath $src)) { throw "Delivery doc missing: $src" }
+    Copy-Item -LiteralPath $src -Destination $docsOut -Force
+}
 
 # --- Deliver ---------------------------------------------------------------------------------------------
 Write-Host "Delivering to $target ..." -ForegroundColor Green
