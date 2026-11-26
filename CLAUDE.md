@@ -16,10 +16,11 @@ environment: other VLN apps (NeoCryBaby, CardioSimulator) drive it over JSON-ove
 - `dotnet build src\PatientVision.App\PatientVision.App.csproj -c Debug -p:Platform=x64`
 - `dotnet test tests\PatientVision.Core.Tests`
 - Exe: `src\PatientVision.App\bin\x64\Debug\net8.0-windows10.0.19041.0\PatientVision.exe`
-- Production: `.\tools\build-production.ps1` (clean Release + tests + self-contained publish plus `docs\` with the
-  developer notes listed in `$deliveryDocs`, e.g. `..\docs\protocol\network-overview-ru.pdf`, mirrored to
+- Production: `.\tools\build-production.ps1` (clean Release + tests + self-contained publish, mirrored to
   `G:\Мой диск\PatientVision\WinVersion\Full`: the localized My Drive folder is auto-detected; `-OutputPath`
-  overrides). It wraps `tools\build.ps1 -Publish`.
+  overrides). It wraps `tools\build.ps1 -Publish`. It also copies the developer notes listed in `$deliveryDocs`
+  (e.g. `..\docs\protocol\network-overview-ru.pdf`) to `G:\Мой диск\PatientVision\docs`, shared by all platforms
+  (`-DocsPath` overrides).
 - Toolchain is the dotnet CLI only (SDK 8.0.4xx, no Visual Studio). `LongPathsEnabled=0` on this
   machine: keep build paths short (never build from deep temp/worktree paths > ~120 chars).
 - The machine-wide dotnet (`C:\Program Files\dotnet`) has runtimes only, no SDK: the SDK is the private
