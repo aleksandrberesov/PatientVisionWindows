@@ -100,7 +100,7 @@ public static partial class TcpProtocol
                 w.WriteEndObject();
                 return true;
             default:
-                return false;
+                return WriteLabor(w, message);
         }
     }
 
@@ -163,7 +163,7 @@ public static partial class TcpProtocol
         {
             Values = NumMap(o, "values") ?? throw Missing("values"),
         },
-        _ => null,
+        _ => ReadLabor(type, o),
     };
 
     private static TcpMessage.CprMessage ReadCpr(JsonElement c) => new()

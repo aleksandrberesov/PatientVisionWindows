@@ -20,7 +20,8 @@ public enum TcpDialect
 /// Per-session dialect detection. The first decisive frame locks the session's dialect for its lifetime:
 /// <c>time</c>/<c>query</c>/<c>rhythm</c>/<c>upload</c>/<c>points</c> or a <c>start</c> with <c>params.pathology</c> or
 /// <c>sampleRate</c> → ECG; <c>vitals</c>/<c>clinical_state</c>/<c>monitor_config</c>/<c>cpr</c>/<c>event</c>/
-/// <c>battery_request</c>/<c>sensors_request</c> or any other <c>start</c> → Patient; a PatientVision type → PatientVision.
+/// <c>battery_request</c>/<c>sensors_request</c>/<c>labor_state</c>/<c>actions_request</c> or any other <c>start</c> → Patient;
+/// a PatientVision type → PatientVision.
 /// <c>stop</c>, <c>ack</c> and unknown types are neutral.
 /// </summary>
 public static class DialectDetector
@@ -32,7 +33,8 @@ public static class DialectDetector
         TcpMessage.StartCommand start => start.IsEcgStart ? TcpDialect.Ecg : TcpDialect.Patient,
         TcpMessage.VitalsMessage or TcpMessage.ClinicalStateMessage or TcpMessage.MonitorConfigMessage
             or TcpMessage.CprMessage or TcpMessage.EventMessage or TcpMessage.BatteryRequestCommand
-            or TcpMessage.SensorsRequestCommand => TcpDialect.Patient,
+            or TcpMessage.SensorsRequestCommand or TcpMessage.LaborStateMessage
+            or TcpMessage.ActionsRequestCommand => TcpDialect.Patient,
         TcpMessage.HelloMessage or TcpMessage.PingMessage or TcpMessage.PatientInfoMessage
             or TcpMessage.ParametersMessage or TcpMessage.AlarmLimitsMessage or TcpMessage.AlarmMessage
             or TcpMessage.NibpMessage or TcpMessage.MonitorSettingsMessage or TcpMessage.MonitorStatusRequest

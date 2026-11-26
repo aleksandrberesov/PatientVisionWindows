@@ -21,6 +21,8 @@ public class DialectDetectorTests
     [InlineData("{\"type\":\"event\",\"category\":\"c\",\"message\":\"m\"}", TcpDialect.Patient)]
     [InlineData("{\"type\":\"battery_request\"}", TcpDialect.Patient)]
     [InlineData("{\"type\":\"sensors_request\"}", TcpDialect.Patient)]
+    [InlineData("{\"type\":\"labor_state\"}", TcpDialect.Patient)]
+    [InlineData("{\"type\":\"actions_request\"}", TcpDialect.Patient)]
     [InlineData("{\"type\":\"hello\"}", TcpDialect.PatientVision)]
     [InlineData("{\"type\":\"ping\"}", TcpDialect.PatientVision)]
     [InlineData("{\"type\":\"parameters\"}", TcpDialect.PatientVision)]

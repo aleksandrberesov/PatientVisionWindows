@@ -46,6 +46,13 @@ public class TcpProtocolTests
         yield return new TcpMessage.BatteryMessage { Id = "b", Percent = 87 };
         yield return new TcpMessage.SensorsRequestCommand { Id = "sr", Sensors = new[] { "lidar", "press" } };
         yield return new TcpMessage.SensorsMessage { Id = "sv", Values = new Dictionary<string, double> { ["lidar"] = 4200000, ["press"] = 0 } };
+        // MatrSim Labor (robot protocol)
+        yield return new TcpMessage.LaborStateMessage
+        {
+            Id = "6759412b-7679-42a9-aace-cf7754b04975/2", Seq = 2, ElapsedMs = 2000, MaternalHr = 118, MaternalRr = 22, MaternalEcgRhythm = "af", FetalHr = 142,
+        };
+        yield return new TcpMessage.ActionsRequestCommand { Id = "ar", After = 3 };
+        yield return new TcpMessage.ActionsMessage { Id = "ar" };
         // PatientVision extensions
         yield return new TcpMessage.HelloMessage { Id = "h", Protocol = "pv-1", App = "NeoCryBaby", Version = "2.1", Role = "controller", Capabilities = new[] { "events", "vitals" } };
         yield return new TcpMessage.WelcomeMessage { Id = "h", Protocol = "pv-1", App = "PatientVision", Version = "1.0.0", Capabilities = new[] { "ecg" }, Ports = new[] { 5001, 5002 }, Session = 3 };

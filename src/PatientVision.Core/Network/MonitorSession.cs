@@ -207,6 +207,10 @@ internal sealed partial class MonitorSession : IFrameSink, IDisposable
             case TcpMessage.SensorsRequestCommand sensors:
                 await SendAsync(new TcpMessage.SensorsMessage { Id = sensors.Id, Uid = _uid }).ConfigureAwait(false);
                 break;
+            case TcpMessage.ActionsRequestCommand actions:
+                // A monitor grades nothing: the list is always empty (the robot's is too today).
+                await SendAsync(new TcpMessage.ActionsMessage { Id = actions.Id, Uid = _uid }).ConfigureAwait(false);
+                break;
             case TcpMessage.HelloMessage hello:
                 _wantsEvents = hello.HasCapability(TcpMessage.HelloMessage.EventsCapability);
                 _clientApp = hello.App;

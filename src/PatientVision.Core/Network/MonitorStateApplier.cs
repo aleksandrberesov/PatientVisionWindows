@@ -55,6 +55,7 @@ public sealed partial class MonitorStateApplier
             case TcpMessage.MonitorConfigMessage m: ApplyMonitorConfig(state, m, c); break;
             case TcpMessage.ClinicalStateMessage s: ApplyClinicalState(state, s, c); break;
             case TcpMessage.CprMessage cpr: ApplyCpr(state, cpr, c); break;
+            case TcpMessage.LaborStateMessage labor: ApplyLaborState(state, labor, c); break;
             case TcpMessage.StartCommand start: ApplyStart(state, start, cache, dialect, c); break;
             case TcpMessage.StopCommand: ApplyStop(state, dialect, c); break;
             case TcpMessage.RhythmMessage rhythm: ApplyRhythm(state, rhythm, cache, c); break;
@@ -197,6 +198,35 @@ public sealed partial class MonitorStateApplier
         LastCprAt = cpr.Active ? _clock() : null;
         if (Num(cpr.RatePerMin, 1, 300, out var rate)) s.Ecg.CprRatePerMin = rate;
         c.State = true;
+    }
+
+    // ---- MatrSim Labor ---------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// A labour snapshot: the maternal heart rate (also the pleth pulse), respiratory rate and ECG rhythm. The frame
+    /// repeats about once a second, so values and rhythm are only written when present, and a rhythm that is already
+    /// showing changes nothing (no trace reset).
+    /// </summary>
+    private void ApplyLaborState(MonitorState s, TcpMessage.LaborStateMessage m, Changes c)
+    {
+        if (Num(m.MaternalHr, 0, 350, out var hr))
+        {
+            s.Ecg.HeartRate = hr;
+            s.Spo2.PulseRate = hr;
+            c.State = true;
+        }
+        if (Num(m.MaternalRr, 0, 150, out var rr))
+        {
+            s.Ventilation.RespRate = rr;
+            s.Ventilation.RrMeasured = rr;
+            s.Co2.AwRr = rr;
+            c.State = true;
+        }
+        if (WireNames.ParseLaborRhythm(m.MaternalEcgRhythm) is { } rhythm)
+        {
+            ForgetBaseline(); // an explicit choice replaces whatever a CardioSimulator stop would restore
+            SetSyntheticRhythm(s, rhythm, c);
+        }
     }
 
     // ---- start / stop and the CardioSimulator ECG dialect ----------------------------------------------------

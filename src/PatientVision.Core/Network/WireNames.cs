@@ -49,6 +49,14 @@ public static class WireNames
     };
 
     /// <summary>
+    /// MatrSim Labor's <c>maternal.ecgRhythm</c>: <c>sinus</c>, <c>svt</c>, <c>vt</c>, <c>vf</c>, <c>asystole</c>, <c>af</c>.
+    /// <c>af</c> is atrial fibrillation here (the CardioSimulator acronym AF means flutter, see <see cref="RhythmFromAcronym"/>);
+    /// <c>recorded</c> needs samples a labour state never carries, so it is not accepted.
+    /// </summary>
+    public static EcgRhythm? ParseLaborRhythm(string? name) =>
+        Key(name) == "af" ? EcgRhythm.AtrialFibrillation : ParseRhythm(name) is { } r && r != EcgRhythm.Recorded ? r : null;
+
+    /// <summary>
     /// CardioSimulator taxonomy acronym → the synthetic rhythm PatientVision draws for it (used when a <c>start</c>
     /// names a rhythm whose samples were never sent): SR, AFIB, AF (= flutter), SVT/AVNRT/AVRT, PVT/VT, VFIB/VFL,
     /// TDP, 3AVB, APACE, ASYSTOLE.

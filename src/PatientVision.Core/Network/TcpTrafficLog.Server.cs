@@ -176,6 +176,16 @@ public sealed partial class TcpTrafficLog
                     Kv(sb, "peep", s.Peep);
                     Kv(sb, "tv", s.TidalVolume);
                     break;
+                case TcpMessage.LaborStateMessage l:
+                    Kv(sb, "seq", l.Seq);
+                    Kv(sb, "hr", l.MaternalHr);
+                    Kv(sb, "rr", l.MaternalRr);
+                    if (l.MaternalEcgRhythm is not null) sb.Append(" rhythm=").Append(Token(l.MaternalEcgRhythm));
+                    Kv(sb, "fhr", l.FetalHr);
+                    break;
+                case TcpMessage.ActionsRequestCommand a:
+                    Kv(sb, "after", a.After);
+                    break;
                 case TcpMessage.HelloMessage h:
                     if (h.App is not null) sb.Append(" app=").Append(Token(h.App));
                     if (h.Protocol is not null) sb.Append(" protocol=").Append(Token(h.Protocol));
