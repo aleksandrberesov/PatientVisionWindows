@@ -1,5 +1,10 @@
 # PatientVision (Win) — build, run, verify
 
+## Checkout
+This repository is the `Win/` folder of the [PatientVision](https://github.com/aleksandrberesov/PatientVision) tree.
+Clone it as `PatientVision\Win`, next to `shared\`, `Concept\` and `docs\`. The build embeds the string catalog from
+`..\shared\i18n` and fails without it; the verification and delivery scripts also read `..\Concept` and `..\docs`.
+
 ## Requirements
 - Windows 10 1809+ / Windows 11 (x64; ARM64 and x86 build too)
 - .NET 8 SDK (8.0.4xx). No Visual Studio needed — everything builds with the `dotnet` CLI.
