@@ -47,4 +47,6 @@ environment: other VLN apps (NeoCryBaby, CardioSimulator) drive it over JSON-ove
 - C# MVVM-lite, CommunityToolkit.Mvvm where view models are needed; no DI container.
 - Monitor colours/geometry live in `Rendering/MonitorLayout.cs` + `MonitorPalette.cs` only.
 - Every UI string goes through `Strings.S(key, fallback)` with the key in `..\shared\i18n\en.json`.
-- Plans go in `..\docs\plans\{win,android}\YYYY-MM-DD_<snake_case>.md`.
+- **Cross-platform parity & plans**: Every task/session that changes `Win/` behavior, features, protocol, or UI
+  must also apply the corresponding change to `..\Android`, and save a general, platform-independent
+  implementation plan in `..\docs\plans\YYYY-MM-DD_<snake_case>.md` (not under `win/` or `android/`).
