@@ -49,4 +49,5 @@ environment: other VLN apps (NeoCryBaby, CardioSimulator) drive it over JSON-ove
 - Every UI string goes through `Strings.S(key, fallback)` with the key in `..\shared\i18n\en.json`.
 - **Cross-platform parity & plans**: Every task/session that changes `Win/` behavior, features, protocol, or UI
   must also apply the corresponding change to `..\Android`, and save a general, platform-independent
-  implementation plan in `..\docs\plans\YYYY-MM-DD_<snake_case>.md` (not under `win/` or `android/`).
+  implementation plan in `..\docs\plans\YYYY-MM-DD_<snake_case>.md`. Keep `..\docs\plans\win\` strictly for
+  Windows-specific implementation plans only.
