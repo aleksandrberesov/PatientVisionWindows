@@ -22,6 +22,41 @@ internal static class Wasapi
     public const ushort WaveFormatExtensible = 0xFFFE;
 }
 
+/// <summary>Multimedia Class Scheduler Service: real-time priority boost for the audio render thread.</summary>
+internal static class Avrt
+{
+    [DllImport("avrt.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr AvSetMmThreadCharacteristicsW(string taskName, ref uint taskIndex);
+
+    [DllImport("avrt.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AvRevertMmThreadCharacteristics(IntPtr handle);
+
+    /// <summary>Registers the calling thread as "Pro Audio" (falls back to "Audio"); IntPtr.Zero if unavailable.</summary>
+    public static IntPtr Join()
+    {
+        try
+        {
+            uint index = 0;
+            var handle = AvSetMmThreadCharacteristicsW("Pro Audio", ref index);
+            if (handle != IntPtr.Zero) return handle;
+            index = 0;
+            return AvSetMmThreadCharacteristicsW("Audio", ref index);
+        }
+        catch (Exception)
+        {
+            return IntPtr.Zero; // no avrt.dll: keep the plain AboveNormal priority
+        }
+    }
+
+    public static void Leave(IntPtr handle)
+    {
+        if (handle == IntPtr.Zero) return;
+        try { AvRevertMmThreadCharacteristics(handle); }
+        catch (Exception) { }
+    }
+}
+
 [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 internal interface IMMDeviceEnumerator
 {

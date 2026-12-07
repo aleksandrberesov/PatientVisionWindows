@@ -19,6 +19,11 @@ namespace PatientVision.App.Audio;
 /// also re-opens on the new default endpoint within ~2 s when the user switches output (e.g. a
 /// Bluetooth speaker connects). Callers never see any of this: with no device the engine is silent.
 /// </para>
+/// <para>
+/// Click-free lifecycle: the stream starts with a 30 ms master fade-in, every stop / re-open first fades
+/// out and plays the fade to the end, and a detected underrun resumes with a fade-in. The thread runs
+/// under MMCSS so underruns are rare in the first place.
+/// </para>
 /// </summary>
 internal sealed class MonitorBeeper : IDisposable
 {
@@ -30,6 +35,7 @@ internal sealed class MonitorBeeper : IDisposable
     private const int PollWaitMs = 8;
     private const int RetryDelayMs = 1000;
     private const long DeviceCheckMs = 2000;
+    private const long DrainTimeoutMs = 400;     // end-of-stream fade + buffer play-out, worst case
 
     private readonly ToneControl _control;
     private readonly ManualResetEvent _stopSignal = new(false);
@@ -67,6 +73,9 @@ internal sealed class MonitorBeeper : IDisposable
 
     private void RenderLoop()
     {
+        // Real-time scheduling (MMCSS "Pro Audio", else "Audio"): a starved render thread lets the device
+        // buffer run dry, and the resulting dropout of the keep-alive / a tone is heard as a pop.
+        var mmcss = Avrt.Join();
         try
         {
             while (!_stop)
@@ -81,6 +90,10 @@ internal sealed class MonitorBeeper : IDisposable
         catch (Exception)
         {
             // Never let the audio thread take the process down.
+        }
+        finally
+        {
+            Avrt.Leave(mmcss);
         }
     }
 
@@ -132,7 +145,7 @@ internal sealed class MonitorBeeper : IDisposable
             var renderer = new ToneRenderer(_control, sampleRate, latencySec);
             var mono = new float[bufferFrames];
 
-            Fill(client, render, renderer, writer, mono, leadFrames); // pre-roll before Start
+            Fill(client, render, renderer, writer, mono, leadFrames, started: false); // pre-roll (fades in)
             if (client.Start() != 0) return;
             _active = true;
 
@@ -143,15 +156,18 @@ internal sealed class MonitorBeeper : IDisposable
                 else _stopSignal.WaitOne(PollWaitMs);
                 if (_stop) break;
 
-                Fill(client, render, renderer, writer, mono, leadFrames);
+                Fill(client, render, renderer, writer, mono, leadFrames, started: true);
 
                 if (deviceId is not null && Environment.TickCount64 >= nextDeviceCheck)
                 {
                     nextDeviceCheck = Environment.TickCount64 + DeviceCheckMs;
-                    if (!IsDefault(enumerator, deviceId)) break; // re-open on the new default endpoint
+                    if (DefaultChanged(enumerator, deviceId)) break; // re-open on the new default endpoint
                 }
             }
 
+            // Never cut the stream on a non-zero sample (the keep-alive is always sounding): fade out and let
+            // the fade play to the end before stopping. Device loss throws out of here instead (nothing to do).
+            FadeOutAndDrain(client, render, renderer, writer, mono, leadFrames, bufferEvent);
             try { client.Stop(); } catch (Exception) { }
         }
         finally
@@ -165,14 +181,22 @@ internal sealed class MonitorBeeper : IDisposable
         }
     }
 
-    /// <summary>Tops the device buffer up to <paramref name="leadFrames"/> of queued audio. Throws when
-    /// the device is gone so the caller re-initialises.</summary>
-    private static void Fill(IAudioClient client, IAudioRenderClient render, ToneRenderer renderer,
-        DeviceSampleWriter writer, float[] mono, int leadFrames)
+    /// <summary>Tops the device buffer up to <paramref name="leadFrames"/> of queued audio and returns the
+    /// padding (frames still queued) measured before writing. Throws when the device is gone so the caller
+    /// re-initialises. A running stream found completely drained has played silence instead of our samples
+    /// (thread starved, e.g. CPU load or a GC pause): the synth then resumes with a fade-in, not a step.</summary>
+    private static int Fill(IAudioClient client, IAudioRenderClient render, ToneRenderer renderer,
+        DeviceSampleWriter writer, float[] mono, int leadFrames, bool started) =>
+        Fill(client, render, renderer, writer, mono, leadFrames, started, out _);
+
+    private static int Fill(IAudioClient client, IAudioRenderClient render, ToneRenderer renderer,
+        DeviceSampleWriter writer, float[] mono, int leadFrames, bool started, out int written)
     {
+        written = 0;
         if (client.GetCurrentPadding(out var padding) != 0) throw new InvalidOperationException("GetCurrentPadding failed");
+        if (started && padding == 0) renderer.RecoverFromDropout();
         var frames = leadFrames - (int)padding;
-        if (frames <= 0) return;
+        if (frames <= 0) return (int)padding;
         if (render.GetBuffer((uint)frames, out var data) != 0 || data == IntPtr.Zero)
             throw new InvalidOperationException("GetBuffer failed");
 
@@ -181,15 +205,46 @@ internal sealed class MonitorBeeper : IDisposable
         renderer.Render(block, playAt);
         writer.Write(block, data);
         render.ReleaseBuffer((uint)frames, 0);
+        written = frames;
+        return (int)padding;
     }
 
-    private static bool IsDefault(IMMDeviceEnumerator enumerator, string deviceId)
+    /// <summary>Fades the output to 0 and keeps feeding silence until every non-silent frame has been
+    /// played (bounded by <see cref="DrainTimeoutMs"/>), so the following Stop cuts silence only.</summary>
+    private static void FadeOutAndDrain(IAudioClient client, IAudioRenderClient render, ToneRenderer renderer,
+        DeviceSampleWriter writer, float[] mono, int leadFrames, AutoResetEvent? bufferEvent)
+    {
+        renderer.FadeOut();
+        long silentQueued = 0;
+        var deadline = Environment.TickCount64 + DrainTimeoutMs;
+        while (Environment.TickCount64 < deadline)
+        {
+            var silentBefore = renderer.IsSilent;
+            var padding = Fill(client, render, renderer, writer, mono, leadFrames, started: true, out var written);
+            if (silentBefore)
+            {
+                if (padding <= silentQueued) return; // only silence is left in the device buffer
+                silentQueued += written;
+            }
+            if (bufferEvent is not null) bufferEvent.WaitOne(EventWaitMs);
+            else Thread.Sleep(PollWaitMs);
+        }
+    }
+
+    /// <summary>True only when a different default endpoint exists. A failed or transient lookup keeps the
+    /// current stream: re-opening it would restart the output for nothing.</summary>
+    private static bool DefaultChanged(IMMDeviceEnumerator enumerator, string deviceId)
     {
         object? current = null;
         try
         {
             if (enumerator.GetDefaultAudioEndpoint(Wasapi.ERender, Wasapi.EConsole, out current) != 0 || current is null) return false;
-            return DeviceId((IMMDevice)current) == deviceId;
+            var id = DeviceId((IMMDevice)current);
+            return id is not null && id != deviceId;
+        }
+        catch (Exception)
+        {
+            return false;
         }
         finally
         {

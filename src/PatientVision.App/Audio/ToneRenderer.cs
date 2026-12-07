@@ -36,6 +36,15 @@ internal sealed class ToneRenderer
         _maxLateSamples = (long)(MaxLateSec * sampleRate);
     }
 
+    /// <summary>Starts the end-of-stream fade; see <see cref="ToneSynth.FadeOut"/>.</summary>
+    public void FadeOut() => _synth.FadeOut();
+
+    /// <summary>True once the end-of-stream fade is complete (only zeros are rendered from here on).</summary>
+    public bool IsSilent => _synth.IsSilent;
+
+    /// <summary>The device ran dry and played silence; resume with a fade-in.</summary>
+    public void RecoverFromDropout() => _synth.RecoverFromDropout();
+
     /// <summary>Fills <paramref name="output"/> (mono); <paramref name="playTimestamp"/> is the
     /// <see cref="Stopwatch"/> time at which its first sample reaches the device.</summary>
     public void Render(Span<float> output, long playTimestamp)

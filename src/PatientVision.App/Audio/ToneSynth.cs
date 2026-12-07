@@ -9,6 +9,8 @@ namespace PatientVision.App.Audio;
 /// <see cref="Render"/> never allocates.
 /// <para>Mix headroom: keep-alive 0.03 + QRS 0.37 + alarm 0.55 = 0.95 at full volume, so the limiter
 /// (knee 0.95, asymptote 1.0) only touches the rare case of a test tone stacked on an alarm pulse.</para>
+/// <para>A master gain fades the whole mix in when the stream starts (and after a dropout) and out before
+/// it stops, so the output never jumps between silence and the always-on keep-alive.</para>
 /// </summary>
 internal sealed class ToneSynth
 {
@@ -28,17 +30,23 @@ internal sealed class ToneSynth
     private const double GainSmoothingSec = 0.010;
     private const double LimiterKnee = 0.95;
 
+    /// <summary>Master fade length: stream start, stream stop and recovery after an output dropout.</summary>
+    public const double MasterFadeSec = 0.030;
+
     private readonly ToneVoice[] _qrs;
     private readonly ToneVoice _test;
     private readonly AlarmSequencer _alarm;
     private readonly double _keepAliveInc;
     private readonly double _smoothing;
+    private readonly double _masterStep;
 
     private int _qrsNext;
     private double _keepAlivePhase;
     private double _qrsGain, _alarmGain, _keepAliveGain;
     private double _qrsTarget, _alarmTarget, _keepAliveTarget;
     private bool _levelsSet;
+    private double _master;          // 0..1 ramp position (shaped by a raised cosine)
+    private double _masterTarget = 1.0;
 
     public ToneSynth(int sampleRate)
     {
@@ -48,12 +56,16 @@ internal sealed class ToneSynth
         _alarm = new AlarmSequencer(sampleRate);
         _keepAliveInc = KeepAliveHz / sampleRate;
         _smoothing = 1.0 - Math.Exp(-1.0 / (GainSmoothingSec * sampleRate));
+        _masterStep = 1.0 / Math.Max(1.0, MasterFadeSec * sampleRate);
     }
 
     public int SampleRate { get; }
 
     /// <summary>Absolute index of the next sample <see cref="Render"/> will produce.</summary>
     public long Position { get; private set; }
+
+    /// <summary>True once a <see cref="FadeOut"/> has fully completed: every further sample is exactly 0.</summary>
+    public bool IsSilent => _masterTarget == 0.0 && _master <= 0.0;
 
     /// <summary>
     /// QRS tone pitch for an SpO2 reading, IntelliVue-style tone modulation: 880 Hz (A5) at 100 %,
@@ -95,6 +107,22 @@ internal sealed class ToneSynth
     /// <summary>Switches the alarm pattern (null = silence); see <see cref="AlarmSequencer.Set"/>.</summary>
     public void SetAlarm(AlarmPriority? priority) => _alarm.Set(priority);
 
+    /// <summary>
+    /// Fades the whole output to exactly 0 over <see cref="MasterFadeSec"/> (raised cosine). Call before
+    /// the output stream is stopped or re-opened, so it never ends on a non-zero sample: an abrupt end of
+    /// the always-on keep-alive tone is a step that speakers reproduce as a loud "pop".
+    /// </summary>
+    public void FadeOut() => _masterTarget = 0.0;
+
+    /// <summary>
+    /// The device played silence instead of our samples (buffer underrun / dropout). Restart the master
+    /// gain from 0 so playback resumes with a fade-in instead of a second step. No effect while fading out.
+    /// </summary>
+    public void RecoverFromDropout()
+    {
+        if (_masterTarget > 0.0) _master = 0.0;
+    }
+
     public void Render(Span<float> output)
     {
         var k = _smoothing;
@@ -108,6 +136,13 @@ internal sealed class ToneSynth
             _keepAlivePhase = Wavetable.Advance(_keepAlivePhase, _keepAliveInc);
             s += (_qrs[0].Next() + _qrs[1].Next()) * _qrsGain;
             s += (_alarm.Next() + _test.Next()) * _alarmGain;
+
+            if (_master != _masterTarget)
+                _master = _master < _masterTarget
+                    ? Math.Min(_masterTarget, _master + _masterStep)
+                    : Math.Max(_masterTarget, _master - _masterStep);
+            if (_master < 1.0) s *= ToneVoice.RaisedCosine(_master);
+
             output[i] = (float)SoftLimit(s);
         }
         Position += output.Length;
