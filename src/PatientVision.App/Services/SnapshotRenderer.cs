@@ -37,6 +37,10 @@ public static class SnapshotRenderer
             }
             Finish(host, scenario);
 
+            // The monitor's Roboto formats are realized on a pool thread (MonitorTextFormats); a one-shot render must not
+            // draw any of them in the fallback font. Blocking is fine here: no window, and no XAML render tick to re-enter.
+            MonitorTextFormats.WhenWarm().GetAwaiter().GetResult();
+
             var scale = options.SnapshotScale;
             var device = CanvasDevice.GetSharedDevice();
             using var target = new CanvasRenderTarget(device,

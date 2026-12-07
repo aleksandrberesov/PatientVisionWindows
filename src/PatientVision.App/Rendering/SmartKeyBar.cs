@@ -64,13 +64,23 @@ public sealed class SmartKeyBar : IDisposable
         return null;
     }
 
-    /// <summary>Draw the bar; it is cached as a bitmap until the pressed key or the language changes.</summary>
+    /// <summary>
+    /// Draw the bar; it is cached as a bitmap until the pressed key or the language changes, and redrawn every frame
+    /// while a caption still has to be drawn in the fallback system font.
+    /// </summary>
     public void Draw(CanvasDrawingSession ds, TextCache t, IconPainter icons, SmartKey? pressed)
     {
         var signature = ((long)(pressed.HasValue ? (int)pressed.Value + 1 : 0) << 32) ^ (uint)Strings.Current.GetHashCode();
         using (var ls = _cache.BeginRedraw(ds, signature))
         {
-            if (ls != null) DrawKeys(ls, t, icons, pressed);
+            if (ls != null)
+            {
+                var fallbacks = t.FallbackRuns;
+                DrawKeys(ls, t, icons, pressed);
+                // A caption drawn in the fallback font (its Roboto format still being realized off the UI thread) must
+                // not stay in the cached bitmap: nothing else redraws the bar until a key is pressed.
+                if (t.FallbackRuns != fallbacks) _cache.Invalidate();
+            }
         }
         _cache.Present(ds);
     }

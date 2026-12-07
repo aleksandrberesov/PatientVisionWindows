@@ -35,8 +35,10 @@ public sealed class TextStyle
 
     private TextStyle? _reduced;
 
-    /// <summary>Same style at 55 % size, used for "-?-" in place of a big numeric.</summary>
-    public TextStyle Reduced => _reduced ??= new TextStyle(Size * 0.55f, Weight, ScaleX, Tracking);
+    /// <summary>Same style at 55 % size, used for "-?-" in place of a big numeric. One instance even when the UI
+    /// thread and <see cref="MonitorTextFormats"/>' pool thread ask at once, since formats are keyed by instance.</summary>
+    public TextStyle Reduced =>
+        LazyInitializer.EnsureInitialized(ref _reduced, () => new TextStyle(Size * 0.55f, Weight, ScaleX, Tracking));
 
     /// <summary>Numeric value style: Roboto Regular, numeric condense and tracking.</summary>
     public static TextStyle Numeric(float size, float scaleX = MonitorFonts.NumericCondense,
@@ -82,7 +84,9 @@ public static class MonitorFonts
         Weight = weight switch { FontWeightKind.Medium => (ushort)500, FontWeightKind.Bold => (ushort)700, _ => (ushort)400 },
     };
 
-    /// <summary>Resolve once per process (needs a device for the probe layout).</summary>
+    /// <summary>Resolve once per process (needs a device for the probe layout). Called by
+    /// <see cref="MonitorTextFormats"/> on a pool thread, never during a draw: probing a bundled file looks it up
+    /// through StorageFile, which must not wait on the UI thread.</summary>
     public static void EnsureResolved(ICanvasResourceCreator rc)
     {
         if (_resolved) return;
