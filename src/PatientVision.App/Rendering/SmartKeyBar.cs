@@ -9,9 +9,10 @@ using P = PatientVision.App.Rendering.MonitorPalette;
 namespace PatientVision.App.Rendering;
 
 /// <summary>
-/// SmartKey bar (section E): a tall Standby key on the left, two rows of six keys, a tall Menu key
-/// on the right. Tiles are rounded with a vertical gradient; the pressed key is drawn darker and
-/// inset. The bar is cached as a bitmap (<see cref="LayerCache"/>). Also owns the key hit areas.
+/// SmartKey bar (section E): a tall Standby key on the left, two evenly filled center rows (3 keys
+/// on top, 4 on bottom), and a tall Menu key on the right. Tiles are rounded with a vertical gradient;
+/// the pressed key is drawn darker and inset. The bar is cached as a bitmap (<see cref="LayerCache"/>).
+/// Also owns the key hit areas.
 /// </summary>
 public sealed class SmartKeyBar : IDisposable
 {
@@ -23,28 +24,27 @@ public sealed class SmartKeyBar : IDisposable
 
     public SmartKeyBar()
     {
-        var e = L.KeyColumnEdges;
         var half = L.KeyGap * 0.5f;
-        Box Tile(int col, float y0, float y1) => new(e[col] + half, y0 + half, e[col + 1] - half, y1 - half);
+        Box SpanTile(float x0, float x1, float y0, float y1) => new(x0 + half, y0 + half, x1 - half, y1 - half);
+        Box RowTile(int col, int count, float y0, float y1)
+        {
+            var span = L.KeyCenterRight - L.KeyCenterLeft;
+            return SpanTile(L.KeyCenterLeft + span * col / count, L.KeyCenterLeft + span * (col + 1) / count, y0, y1);
+        }
         var top = L.KeyRow1Top;
         var mid = L.KeyRowSplit;
         var bottom = L.KeyRow2Bottom;
         _keys = new[]
         {
-            (SmartKey.Standby, Tile(0, top, bottom), "sk_standby", "Standby"),
-            (SmartKey.NbpStartStop, Tile(1, top, mid), "sk_nbp_start_stop", "NBP Start/Stop"),
-            (SmartKey.DrugCalc, Tile(2, top, mid), "sk_drug_calc", "Drug Calc"),
-            (SmartKey.ZeroIbp, Tile(3, top, mid), "sk_zero_ibp", "Zero IBP"),
-            (SmartKey.MarkEvent, Tile(4, top, mid), "sk_mark_event", "Mark Event"),
-            (SmartKey.ScreenSetup, Tile(5, top, mid), "sk_screen_setup", "Screen Setup"),
-            (SmartKey.Review, Tile(6, top, mid), "sk_review", "Review"),
-            (SmartKey.AlarmsReset, Tile(1, mid, bottom), "sk_alarms_reset", "Alarms Reset"),
-            (SmartKey.AudioPause, Tile(2, mid, bottom), "sk_audio_pause", "Audio Pause"),
-            (SmartKey.PrivacyMode, Tile(3, mid, bottom), "sk_privacy_mode", "Privacy Mode"),
-            (SmartKey.VolumeSetup, Tile(4, mid, bottom), "sk_volume_setup", "Volume Setup"),
-            (SmartKey.AlarmSetup, Tile(5, mid, bottom), "sk_alarm_setup", "Alarm Setup"),
-            (SmartKey.ReLearn, Tile(6, mid, bottom), "sk_relearn", "Re-Learn"),
-            (SmartKey.Menu, Tile(7, top, bottom), "sk_menu", "Menu"),
+            (SmartKey.Standby, SpanTile(L.KeyLeftEdge, L.KeyCenterLeft, top, bottom), "sk_standby", "Standby"),
+            (SmartKey.NbpStartStop, RowTile(0, 3, top, mid), "sk_nbp_start_stop", "NBP Start/Stop"),
+            (SmartKey.ZeroIbp, RowTile(1, 3, top, mid), "sk_zero_ibp", "Zero IBP"),
+            (SmartKey.MarkEvent, RowTile(2, 3, top, mid), "sk_mark_event", "Mark Event"),
+            (SmartKey.AlarmsReset, RowTile(0, 4, mid, bottom), "sk_alarms_reset", "Alarms Reset"),
+            (SmartKey.AudioPause, RowTile(1, 4, mid, bottom), "sk_audio_pause", "Audio Pause"),
+            (SmartKey.PrivacyMode, RowTile(2, 4, mid, bottom), "sk_privacy_mode", "Privacy Mode"),
+            (SmartKey.ReLearn, RowTile(3, 4, mid, bottom), "sk_relearn", "Re-Learn"),
+            (SmartKey.Menu, SpanTile(L.KeyCenterRight, L.KeyRightEdge, top, bottom), "sk_menu", "Menu"),
         };
     }
 

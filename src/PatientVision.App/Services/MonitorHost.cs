@@ -86,9 +86,6 @@ public sealed class MonitorHost : IDisposable
     /// <summary>A SmartKey asks for the Main Setup dialog; the argument is the section to open (null = default).</summary>
     public event Action<string?>? SetupRequested;
 
-    /// <summary>The traffic log window was requested.</summary>
-    public event Action? TrafficLogRequested;
-
     /// <summary>Starts (or restarts) the monitor server with the given options. Never throws: a port
     /// that cannot be bound is reported in the returned status.</summary>
     public MonitorServerStatus StartServer(MonitorServerOptions options)
@@ -177,21 +174,6 @@ public sealed class MonitorHost : IDisposable
                 break;
             case SmartKey.ReLearn:
                 Renderer.ResetTraces();
-                break;
-            case SmartKey.DrugCalc:
-                SetupRequested?.Invoke(SetupSections.Simulation);
-                break;
-            case SmartKey.ScreenSetup:
-                SetupRequested?.Invoke(SetupSections.Display);
-                break;
-            case SmartKey.Review:
-                TrafficLogRequested?.Invoke();
-                break;
-            case SmartKey.VolumeSetup:
-                SetupRequested?.Invoke(SetupSections.Sound);
-                break;
-            case SmartKey.AlarmSetup:
-                SetupRequested?.Invoke(SetupSections.Alarms);
                 break;
             case SmartKey.Menu:
                 SetupRequested?.Invoke(null);
@@ -394,28 +376,12 @@ public sealed class MonitorHost : IDisposable
     private static string KeyCode(SmartKey key) => key switch
     {
         SmartKey.NbpStartStop => "nbp_start_stop",
-        SmartKey.DrugCalc => "drug_calc",
         SmartKey.ZeroIbp => "zero_ibp",
         SmartKey.MarkEvent => "mark_event",
-        SmartKey.ScreenSetup => "screen_setup",
         SmartKey.AlarmsReset => "alarms_reset",
         SmartKey.AudioPause => "audio_pause",
         SmartKey.PrivacyMode => "privacy_mode",
-        SmartKey.VolumeSetup => "volume_setup",
-        SmartKey.AlarmSetup => "alarm_setup",
         SmartKey.ReLearn => "relearn",
         _ => key.ToString().ToLowerInvariant(),
     };
-}
-
-/// <summary>Main Setup section ids shared by the SmartKeys and the setup dialog.</summary>
-public static class SetupSections
-{
-    public const string Patient = "patient";
-    public const string Simulation = "simulation";
-    public const string Alarms = "alarms";
-    public const string Display = "display";
-    public const string Sound = "sound";
-    public const string Network = "network";
-    public const string About = "about";
 }

@@ -83,7 +83,7 @@
 
         <Border Grid.Row="3" Grid.ColumnSpan="2" Background="#FF33474E" Padding="16,10,16,12">
             <StackPanel Spacing="8">
-                <TextBlock FontSize="14" Foreground="#FF19F5F5" TextWrapping="Wrap"
+                <TextBlock FontSize="14" Foreground="{x:Bind views:Ui.MessageBrush(Vm.IsMessageError), Mode=OneWay}" TextWrapping="Wrap"
                            Text="{x:Bind Vm.Message, Mode=OneWay}" Visibility="{x:Bind views:Ui.ShowIf(Vm.Message), Mode=OneWay}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
                     <Button x:Name="CancelButton" Style="{StaticResource PvKeyButtonStyle}" MinWidth="96" Padding="12,8,12,8"

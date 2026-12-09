@@ -218,9 +218,9 @@ public sealed class AppPrefs
         var p = prefs ?? Default;
 
         var pt = state.Patient;
-        pt.Name = p.GetString(PrefKeys.PatientName, pt.Name);
-        pt.Bed = p.GetString(PrefKeys.PatientBed, pt.Bed);
-        pt.Unit = p.GetString(PrefKeys.PatientUnit, pt.Unit);
+        pt.Name = PatientValidation.NonBlankOr(p.GetString(PrefKeys.PatientName), pt.Name);
+        pt.Bed = PatientValidation.NonBlankOr(p.GetString(PrefKeys.PatientBed), pt.Bed);
+        pt.Unit = PatientValidation.NonBlankOr(p.GetString(PrefKeys.PatientUnit), pt.Unit);
         pt.Mrn = p.GetString(PrefKeys.PatientMrn, pt.Mrn);
         if (Enum.TryParse<PatientCategory>(p.GetString(PrefKeys.PatientCategory), true, out var cat)) pt.Category = cat;
         if (p.Contains(PrefKeys.PatientAge)) pt.AgeYears = p.GetDoubleOrNull(PrefKeys.PatientAge);

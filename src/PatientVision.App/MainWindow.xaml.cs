@@ -49,7 +49,6 @@ public sealed partial class MainWindow : Window
             NbpModeChanged = (mode, minutes) => _host.SetNbpMode(mode, minutes),
         };
         _host.SetupRequested += OpenSetup;
-        _host.TrafficLogRequested += OpenTrafficLog;
 
         if (_host.Prefs?.AutoStartServer != false) _host.StartServer(BuildServerOptions());
 

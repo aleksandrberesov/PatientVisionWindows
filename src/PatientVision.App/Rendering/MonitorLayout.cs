@@ -355,11 +355,11 @@ public static class MonitorLayout
 
     // ============================================================================ SmartKeys (E)
     public static readonly Box SmartKeyArea = new(0f, Y(0.9165), W, H);
-    /// <summary>Column edges (fx) of the key grid; tiles are inset by half the gap.</summary>
-    public static readonly float[] KeyColumnEdges =
-    {
-        X(0.0045), X(0.0833), X(0.2222), X(0.3611), X(0.5000), X(0.6389), X(0.7778), X(0.9167), X(0.9975),
-    };
+    /// <summary>Horizontal edges (fx) of the left tall key, center rows, and right tall key; tiles are inset by half the gap.</summary>
+    public static readonly float KeyLeftEdge = X(0.0045);
+    public static readonly float KeyCenterLeft = X(0.0833);
+    public static readonly float KeyCenterRight = X(0.9167);
+    public static readonly float KeyRightEdge = X(0.9975);
     public static readonly float KeyRow1Top = Y(0.9178);
     public static readonly float KeyRowSplit = Y(0.9591);
     public static readonly float KeyRow2Bottom = Y(0.9989);

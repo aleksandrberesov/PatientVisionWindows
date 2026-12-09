@@ -22,6 +22,7 @@ public sealed class MainSetupViewModel : ObservableObject
     private readonly List<IStageable> _simulationEditors = new();
     private SetupSection _selected;
     private string _message = string.Empty;
+    private bool _isMessageError;
     private string? _stagedPresetId;
 
     public MainSetupViewModel(MonitorState state, AppPrefs prefs, SetupCallbacks callbacks, string? initialSection = null)
@@ -64,7 +65,7 @@ public sealed class MainSetupViewModel : ObservableObject
         set
         {
             if (value is null || !SetProperty(ref _selected, value)) return;
-            Message = string.Empty;
+            SetMessage(string.Empty);
             RefreshLive();
         }
     }
@@ -74,6 +75,20 @@ public sealed class MainSetupViewModel : ObservableObject
     {
         get => _message;
         set => SetProperty(ref _message, value ?? string.Empty);
+    }
+
+    /// <summary>True when <see cref="Message"/> reports a validation failure (rendered in error red).</summary>
+    public bool IsMessageError
+    {
+        get => _isMessageError;
+        private set => SetProperty(ref _isMessageError, value);
+    }
+
+    /// <summary>Updates the footer message and its severity together.</summary>
+    public void SetMessage(string? message, bool isError = false)
+    {
+        IsMessageError = isError;
+        Message = message ?? string.Empty;
     }
 
     /// <summary>First section holding an entry that cannot be committed, if any.</summary>
@@ -92,16 +107,22 @@ public sealed class MainSetupViewModel : ObservableObject
         var outcome = SetupCommitter.Commit(AllItems, _context, _callbacks, staged);
         if (outcome == CommitOutcome.Invalid)
         {
-            Message = Strings.S("setup_msg_invalid", "Some entries are invalid. Correct the highlighted fields.");
+            var hasMissingRequired = AllItems.OfType<TextField>().Any(t => t.IsMissingRequired);
+            var hasOtherInvalid = AllItems.Any(i => !i.IsValid && i is not TextField { IsMissingRequired: true });
+            SetMessage(
+                hasMissingRequired && !hasOtherInvalid
+                    ? Strings.S("setup_msg_required", "Fill in all required fields.")
+                    : Strings.S("setup_msg_invalid", "Some entries are invalid. Correct the highlighted fields."),
+                isError: true);
             return false;
         }
 
         _stagedPresetId = null;
         _presetStatus.Text = Strings.S("setup_preset_hint",
             "Loads the preset's vital signs into the fields below; OK or Apply puts them on the monitor.");
-        Message = outcome == CommitOutcome.Applied
+        SetMessage(outcome == CommitOutcome.Applied
             ? Strings.S("setup_msg_applied", "Changes applied.")
-            : Strings.S("setup_msg_no_changes", "No changes to apply.");
+            : Strings.S("setup_msg_no_changes", "No changes to apply."));
         RefreshLive();
         if (!string.Equals(language, _context.State.Settings.LanguageTag, StringComparison.Ordinal)) LanguageApplied?.Invoke();
         return true;
@@ -147,7 +168,7 @@ public sealed class MainSetupViewModel : ObservableObject
         _stagedPresetId = id;
         _presetStatus.Text = Strings.F("setup_preset_staged",
             "Preset \"{0}\" loaded. Press OK or Apply to put it on the monitor.", _presetPicker.Options[_presetPicker.SelectedIndex].Label);
-        Message = string.Empty;
+        SetMessage(string.Empty);
     }
 
     private SetupGroup[] SoundGroups(SliderField alarmVolume) => new[]
@@ -204,12 +225,12 @@ public sealed class MainSetupViewModel : ObservableObject
         var network = Sections.First(s => s.Id == "network").Items.ToArray();
         if (network.Any(i => !i.IsValid))
         {
-            Message = Strings.S("setup_msg_invalid", "Some entries are invalid. Correct the highlighted fields.");
+            SetMessage(Strings.S("setup_msg_invalid", "Some entries are invalid. Correct the highlighted fields."), isError: true);
             return;
         }
         foreach (var item in network) item.Commit(_context);
         _callbacks.ApplyNetwork?.Invoke();
-        Message = Strings.S("net_setup_restarted", "Server restarted with the new settings.");
+        SetMessage(Strings.S("net_setup_restarted", "Server restarted with the new settings."));
         RefreshLive();
     }
 }

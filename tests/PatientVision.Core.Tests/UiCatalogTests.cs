@@ -4,11 +4,11 @@ using PatientVision.Core.Localization;
 
 namespace PatientVision.Core.Tests;
 
-/// <summary>The setup / traffic-log strings (setup_*, net_setup_*, log_*, pref_*, common_*) exist in every
+/// <summary>The setup / traffic-log / SmartKey strings (setup_*, net_setup_*, log_*, pref_*, common_*, sk_*) exist in every
 /// shipped language with the same format placeholders.</summary>
 public sealed class UiCatalogTests
 {
-    private static readonly string[] Prefixes = { "setup_", "net_setup_", "log_", "pref_", "common_" };
+    private static readonly string[] Prefixes = { "setup_", "net_setup_", "log_", "pref_", "common_", "sk_" };
 
     private static Dictionary<string, string> Table(string tag)
     {

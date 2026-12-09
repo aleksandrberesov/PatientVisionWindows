@@ -21,6 +21,7 @@ public sealed partial class MonitorDialogTheme : ResourceDictionary
     public static readonly Color BlueColor = Rgb(0x58, 0xB8, 0xFF);
     public static readonly Color WarningColor = Rgb(0xFF, 0xD5, 0x4F);
     public static readonly Color ErrorColor = Rgb(0xFF, 0x7A, 0x7A);
+    public static readonly Color FieldBorderColor = Rgb(0x5A, 0x6E, 0x78);
     public static readonly Color ReceivedColor = Rgb(0x6C, 0xE0, 0x8A);
 
     /// <summary>Bundled Roboto (Apache-2.0, also the Android system font) with a Segoe UI fallback.</summary>
@@ -30,6 +31,8 @@ public sealed partial class MonitorDialogTheme : ResourceDictionary
     private static SolidColorBrush? _textSecondary;
     private static SolidColorBrush? _cyan;
     private static SolidColorBrush? _warning;
+    private static SolidColorBrush? _error;
+    private static SolidColorBrush? _fieldBorder;
 
     public MonitorDialogTheme()
     {
@@ -43,6 +46,10 @@ public sealed partial class MonitorDialogTheme : ResourceDictionary
     public static SolidColorBrush Cyan => _cyan ??= new SolidColorBrush(CyanColor);
 
     public static SolidColorBrush Warning => _warning ??= new SolidColorBrush(WarningColor);
+
+    public static SolidColorBrush Error => _error ??= new SolidColorBrush(ErrorColor);
+
+    public static SolidColorBrush FieldBorder => _fieldBorder ??= new SolidColorBrush(FieldBorderColor);
 
     /// <summary>Applies the dialog chrome colours and font to a ContentDialog (attributes on the XAML root
     /// cannot reference the dialog's own merged resources, so this runs from the constructor).</summary>

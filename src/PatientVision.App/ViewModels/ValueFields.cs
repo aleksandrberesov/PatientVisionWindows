@@ -1,3 +1,4 @@
+using PatientVision.Core.Domain;
 using PatientVision.Core.Localization;
 
 namespace PatientVision.App.ViewModels;
@@ -18,6 +19,12 @@ public sealed class TextField : SetupField
         _write = write;
     }
 
+    /// <summary>When true, an empty or whitespace-only entry cannot be committed.</summary>
+    public bool IsRequired { get; init; }
+
+    /// <summary>Inline marker appended to required field captions.</summary>
+    public string RequiredMark => IsRequired ? " *" : string.Empty;
+
     /// <summary>Returns an error message for an invalid entry, or null.</summary>
     public Func<string, string?>? Validate { get; init; }
 
@@ -31,7 +38,7 @@ public sealed class TextField : SetupField
         set
         {
             if (!SetProperty(ref _text, value ?? string.Empty)) return;
-            Error = Validate?.Invoke(_text.Trim());
+            Error = EvaluateError(_text.Trim());
             OnPropertyChanged(nameof(IsDirty));
         }
     }
@@ -45,7 +52,9 @@ public sealed class TextField : SetupField
         }
     }
 
-    public override bool IsValid => _error is null;
+    public bool IsMissingRequired => IsRequired && string.IsNullOrWhiteSpace(_text);
+
+    public override bool IsValid => _error is null && !IsMissingRequired;
 
     public override bool IsDirty => !string.Equals(_text.Trim(), _baseline, StringComparison.Ordinal);
 
@@ -53,7 +62,7 @@ public sealed class TextField : SetupField
     {
         _baseline = (_read(context) ?? string.Empty).Trim();
         Text = _baseline;
-        Error = Validate?.Invoke(_baseline);
+        Error = EvaluateError(_baseline);
     }
 
     public override bool Commit(SetupContext context)
@@ -63,6 +72,12 @@ public sealed class TextField : SetupField
         _write(context, _baseline);
         OnPropertyChanged(nameof(IsDirty));
         return true;
+    }
+
+    private string? EvaluateError(string trimmed)
+    {
+        if (IsRequired && trimmed.Length == 0) return PatientValidation.RequiredError();
+        return Validate?.Invoke(trimmed);
     }
 }
 

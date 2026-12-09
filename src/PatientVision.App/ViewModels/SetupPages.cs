@@ -15,10 +15,10 @@ public static class SetupPages
     {
         new SetupGroup(Strings.S("setup_grp_patient", "Patient"), new SetupItem[]
         {
-            Text(Strings.S("setup_patient_name", "Name"), p => p.Name, (p, v) => p.Name = v, 48),
-            Text(Strings.S("setup_patient_bed", "Bed"), p => p.Bed, (p, v) => p.Bed = v, 24),
-            Text(Strings.S("setup_patient_unit", "Care unit"), p => p.Unit, (p, v) => p.Unit = v, 48),
-            Text(Strings.S("setup_patient_mrn", "MRN / patient ID"), p => p.Mrn, (p, v) => p.Mrn = v, 32),
+            RequiredText(Strings.S("setup_patient_name", "Name"), p => p.Name, (p, v) => p.Name = v, 48),
+            RequiredText(Strings.S("setup_patient_bed", "Bed"), p => p.Bed, (p, v) => p.Bed = v, 24),
+            RequiredText(Strings.S("setup_patient_unit", "Care unit"), p => p.Unit, (p, v) => p.Unit = v, 48),
+            OptionalText(Strings.S("setup_patient_mrn", "MRN / patient ID"), p => p.Mrn, (p, v) => p.Mrn = v, 32),
         }),
         new SetupGroup(Strings.S("setup_grp_demographics", "Demographics"), new SetupItem[]
         {
@@ -181,8 +181,15 @@ public static class SetupPages
     private static SliderField Volume(string label, Func<MonitorSettings, int> get, Action<MonitorSettings, int> set) =>
         new(label, new NumberSpec(0, 10, 1), c => get(c.State.Settings), (c, v) => { if (v is { } d) set(c.State.Settings, (int)Math.Round(d)); });
 
-    private static TextField Text(string label, Func<PatientInfo, string> get, Action<PatientInfo, string> set, int maxLength) =>
-        new(label, c => get(c.State.Patient), (c, v) => set(c.State.Patient, v)) { MaxLength = maxLength };
+    private static TextField RequiredText(string label, Func<PatientInfo, string> get, Action<PatientInfo, string> set, int maxLength) =>
+        new(label, c => get(c.State.Patient), (c, v) => set(c.State.Patient, v)) { MaxLength = maxLength, IsRequired = true };
+
+    private static TextField OptionalText(string label, Func<PatientInfo, string> get, Action<PatientInfo, string> set, int maxLength) =>
+        new(label, c => get(c.State.Patient), (c, v) => set(c.State.Patient, v))
+        {
+            MaxLength = maxLength,
+            Placeholder = Strings.S("setup_not_set", "not set"),
+        };
 
     private static NumberField Optional(string label, NumberSpec spec, string unit,
         Func<PatientInfo, double?> get, Action<PatientInfo, double?> set) =>

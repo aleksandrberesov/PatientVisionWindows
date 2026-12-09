@@ -148,8 +148,9 @@ public sealed partial class MainSetupDialog : ContentDialog
         if (Vm.FirstInvalidSection is { } bad && bad != Vm.SelectedSection)
         {
             var message = Vm.Message;
+            var isError = Vm.IsMessageError;
             SelectSection(bad.Id);
-            Vm.Message = message;
+            Vm.SetMessage(message, isError);
         }
         return false;
     }
@@ -170,7 +171,7 @@ public sealed partial class MainSetupDialog : ContentDialog
         var message = Strings.S("setup_msg_applied", "Changes applied.");
         Vm.LanguageApplied -= OnLanguageApplied;
         Vm = CreateViewModel(section);
-        Vm.Message = message;
+        Vm.SetMessage(message);
         Bindings.Update();
         ApplyTexts();
         SyncNavSelection();

@@ -17,7 +17,6 @@ public sealed class IconPainter : IDisposable
     private CanvasGeometry? _gear;
     private CanvasGeometry? _person;
     private CanvasGeometry? _hand;
-    private CanvasGeometry? _speaker;
     private CanvasGeometry? _eye;
     private CanvasGeometry? _bowTie;
     private CanvasGeometry? _relearn;
@@ -40,7 +39,6 @@ public sealed class IconPainter : IDisposable
         _gear = BuildGear(device);
         _person = BuildPerson(device);
         _hand = BuildHand(device);
-        _speaker = BuildSpeaker(device);
         _eye = BuildEye(device);
         _bowTie = BuildBowTie(device);
         _relearn = BuildArc(device, 0f, 0f, 10f, -60f, 290f);
@@ -116,17 +114,6 @@ public sealed class IconPainter : IDisposable
                 ds.DrawLine(11f, -8f, 15f, -9f, color, 1.8f, _round);
                 ds.DrawLine(5f, -15f, 5.5f, -19f, color, 1.8f, _round);
                 break;
-            case SmartKey.DrugCalc:
-                {
-                    var saved = ds.Transform;
-                    ds.Transform = Matrix3x2.CreateRotation(-MathF.PI / 4f) * saved;
-                    ds.FillRoundedRectangle(-8f, -4.5f, 14f, 9f, 1.5f, 1.5f, color);
-                    ds.DrawLine(-14f, 0f, -8f, 0f, color, 2.2f, _round);
-                    ds.DrawLine(-14f, -5f, -14f, 5f, color, 2.4f, _round);
-                    ds.DrawLine(6f, 0f, 15f, 0f, color, 1.6f, _round);
-                    ds.Transform = saved;
-                    break;
-                }
             case SmartKey.ZeroIbp:
                 ds.DrawLine(-12f, -8f, -5f, 0f, color, 2.6f, _round);
                 ds.DrawLine(-5f, 0f, -12f, 8f, color, 2.6f, _round);
@@ -138,19 +125,6 @@ public sealed class IconPainter : IDisposable
             case SmartKey.MarkEvent:
                 ds.DrawGeometry(_bowTie!, color, 2.2f, _round);
                 ds.DrawLine(0f, -14f, 0f, 14f, color, 2f, _round);
-                break;
-            case SmartKey.ScreenSetup:
-                ds.DrawRoundedRectangle(-14f, -12f, 28f, 19f, 1.5f, 1.5f, color, 2.2f);
-                ds.FillRectangle(-11f, -9f, 22f, 13f, MonitorPalette.Dim(color, 0.55f));
-                ds.DrawLine(0f, 7f, 0f, 11f, color, 2.2f);
-                ds.DrawLine(-7f, 12f, 7f, 12f, color, 2.4f, _round);
-                break;
-            case SmartKey.Review:
-                ds.DrawRoundedRectangle(-14f, -11f, 28f, 22f, 2f, 2f, color, 2.2f);
-                ds.DrawLine(-14f, -5f, 14f, -5f, color, 2f);
-                ds.DrawLine(-9f, 5f, -4f, 0f, color, 1.8f, _round);
-                ds.DrawLine(-4f, 0f, 1f, 4f, color, 1.8f, _round);
-                ds.DrawLine(1f, 4f, 9f, -1f, color, 1.8f, _round);
                 break;
             case SmartKey.AlarmsReset:
                 ds.FillRoundedRectangle(-16f, -16f, 32f, 32f, 4f, 4f, MonitorPalette.AlarmsResetTile);
@@ -173,18 +147,6 @@ public sealed class IconPainter : IDisposable
                 ds.FillGeometry(_eye!, color);
                 ds.FillCircle(0f, 0f, 5.2f, MonitorPalette.SmartKeyBottom);
                 ds.FillCircle(0f, 0f, 2.6f, color);
-                break;
-            case SmartKey.VolumeSetup:
-                ds.FillGeometry(_speaker!, color);
-                ds.DrawLine(7f, -6f, 9f, 0f, color, 2f, _round);
-                ds.DrawLine(9f, 0f, 7f, 6f, color, 2f, _round);
-                ds.DrawLine(11f, -11f, 14.5f, 0f, color, 2f, _round);
-                ds.DrawLine(14.5f, 0f, 11f, 11f, color, 2f, _round);
-                break;
-            case SmartKey.AlarmSetup:
-                ds.DrawGeometry(_bell!, color, 2.2f, _round);
-                ds.FillCircle(0f, 11.5f, 2.4f, color);
-                ds.DrawLine(9f, -15f, 15f, -9f, color, 2.2f, _round);
                 break;
             case SmartKey.ReLearn:
                 ds.DrawGeometry(_relearn!, color, 2.6f, _round);
@@ -284,12 +246,6 @@ public sealed class IconPainter : IDisposable
         return CanvasGeometry.CreatePath(pb);
     }
 
-    private static CanvasGeometry BuildSpeaker(ICanvasResourceCreator rc) => CanvasGeometry.CreatePolygon(rc, new[]
-    {
-        new Vector2(-13f, -5f), new Vector2(-6f, -5f), new Vector2(3f, -12f),
-        new Vector2(3f, 12f), new Vector2(-6f, 5f), new Vector2(-13f, 5f),
-    });
-
     private static CanvasGeometry BuildEye(ICanvasResourceCreator rc)
     {
         using var pb = new CanvasPathBuilder(rc);
@@ -343,7 +299,6 @@ public sealed class IconPainter : IDisposable
         _gear?.Dispose();
         _person?.Dispose();
         _hand?.Dispose();
-        _speaker?.Dispose();
         _eye?.Dispose();
         _bowTie?.Dispose();
         _relearn?.Dispose();

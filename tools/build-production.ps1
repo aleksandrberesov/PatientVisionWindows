@@ -69,8 +69,18 @@ if (-not $PSBoundParameters.ContainsKey('OutputPath')) {
     if (-not $PSBoundParameters.ContainsKey('DocsPath')) { $DocsPath = Join-Path (Split-Path -Parent (Split-Path -Parent $OutputPath)) 'docs' }
 }
 
-# Developer docs, relative to the PatientVision root (the parent of Win).
-$deliveryDocs = @('docs\protocol\network-overview-ru.pdf')
+# Developer and user docs (Russian), relative to the PatientVision root (the parent of Win).
+$deliveryDocs = @(
+    'docs\protocol\network-overview-ru.pdf',
+    'docs\user-guide-ru.md',
+    'docs\protocol\controller-protocol-ru.md',
+    'docs\spec\functional-requirements.md',
+    'docs\spec\parameters-reference.md',
+    'docs\spec\parameters-table.md',
+    'docs\spec\alarm-rules.md',
+    'docs\testing\flaui-automation-id-map.md',
+    'docs\releases\2026-12-07_build_changelog_and_known_limitations.md'
+)
 
 # The shipped file name is defined once in Directory.Build.props (<AppBrandFileName>).
 $brand = ([regex]::Match((Get-Content -Raw (Join-Path $RepoRoot 'Directory.Build.props')), '<AppBrandFileName>\s*([^<]+?)\s*</AppBrandFileName>')).Groups[1].Value

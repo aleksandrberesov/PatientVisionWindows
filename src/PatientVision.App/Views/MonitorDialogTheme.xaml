@@ -250,13 +250,16 @@
     <DataTemplate x:Key="PvTextTemplate" x:DataType="vm:TextField">
         <views:FieldRow>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource PvLabelStyle}" Text="{x:Bind Label}" />
+                <TextBlock Style="{StaticResource PvLabelStyle}">
+                    <Run Text="{x:Bind Label}" /><Run Text="{x:Bind RequiredMark}" Foreground="#FFFF7A7A" />
+                </TextBlock>
                 <TextBlock Style="{StaticResource PvHintStyle}" Text="{x:Bind Hint}" Visibility="{x:Bind views:Ui.ShowIf(Hint)}" />
             </StackPanel>
             <StackPanel Width="280" Spacing="2">
                 <TextBox Style="{StaticResource PvTextBoxStyle}" MaxLength="{x:Bind MaxLength}" PlaceholderText="{x:Bind Placeholder}"
                          Text="{x:Bind Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                          Foreground="{x:Bind views:Ui.ValueBrush(IsDirty), Mode=OneWay}"
+                         BorderBrush="{x:Bind views:Ui.FieldBorderBrush(IsValid), Mode=OneWay}"
                          AutomationProperties.Name="{x:Bind Label}" />
                 <TextBlock Style="{StaticResource PvHintStyle}" Foreground="#FFFF7A7A" Text="{x:Bind Error, Mode=OneWay}"
                            Visibility="{x:Bind views:Ui.ShowIf(Error), Mode=OneWay}" />
